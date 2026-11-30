@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.0
+
+- Adapt to official MoonBit/compiler and core `1.0.0-rc1+3c0520448`, including
+  current JSON APIs, source syntax and the ESM foreign-library export entry.
+- Bound amplified tree, scanner and visitor protocol responses before full
+  materialization, returning a small error without partial payloads.
+- Read all CLI source/transaction files and stdin through actual bounded reads
+  (8 MiB); keep strict UTF-8 checks and handle closed stdout pipes cleanly.
+- Add the complete pinned JSONTestSuite parsing corpus with original bytes,
+  license, hash manifest and implementation-defined policies as test-only data.
+- Expose strict JSON checking and exact-number syntax trees in the workbench,
+  with a fourth preset and preview invalidation when operation inputs change.
+- Record actual compiler/core provenance and active licenses, add weekly latest
+  and release-triggered public-installation CI, and provide a reproducible
+  precompiled release ZIP plus checksums and a combined verification command.
+
 ## 0.1.1
 
 - Define the standard JSON target as RFC 8259 and ECMA-404 second edition

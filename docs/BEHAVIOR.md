@@ -126,6 +126,16 @@ The JSON host protocol accepts source up to 1 Mi UTF-16 units, requests up to
 to 128 operations. The library has additional transaction/path/value limits
 documented in its public API. Applications should set their own input budgets.
 
+The protocol additionally bounds syntax-tree, scanner and visitor responses to
+a 2 Mi UTF-16 representation budget, reserving envelope/diagnostic overhead.
+Tree nodes account for repeated raw text and cached values before materializing
+the response; token/event lists stop before accumulating oversized responses,
+including repeated long visitor paths. Over-budget requests return a small
+`InvalidOptions` error without partial trees, tokens or events. Consequently,
+a valid input can exceed a host response budget; direct MoonBit APIs remain
+available with the core parser limits above. The tree estimate is conservative
+and may reject a response below the hard budget.
+
 The CLI previews to stdout by default. Explicit `--write` stages a same-directory
 temporary file, syncs it, compares the current source and renames it. This is a
 single-file replacement with a best-effort concurrent-change check; it is not a
@@ -133,3 +143,8 @@ cross-process lock, multi-file transaction, or power-loss durability guarantee.
 Symbolic links are not writable targets. UTF-8 is the CLI's file encoding;
 invalid byte sequences are rejected rather than replaced. An initial BOM is
 retained by the decoder and rejected by the parser; output adds no BOM.
+All source and operations files are read through a handle in bounded chunks;
+files, stdin and transaction operations are limited to 8 MiB. The actual read
+is bounded even if a file grows or a readable symbolic link targets a large
+file. A closed stdout pipe exits cleanly. Normal readable symbolic links remain
+usable for previews, while explicit `--write` refuses them.

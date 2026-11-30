@@ -8,7 +8,7 @@
 /// comment tokens (including any internal line breaks) are deleted.
 pub fn strip_comments(
   text : String,
-  replace_with_spaces? : Bool = true,
+  replace_with_spaces~ : Bool = true,
 ) -> String {
   let output = StringBuilder()
   let mut end = 0
@@ -16,12 +16,12 @@ pub fn strip_comments(
     match token.kind {
       LineComment | BlockComment => {
         output.write_string(
-          text.view(start_offset=end, end_offset=token.offset).to_owned(),
+          text.clamped_view(start=end, end=token.offset).to_owned(),
         )
         if replace_with_spaces {
-          let body = text.view(
-            start_offset=token.offset,
-            end_offset=token.offset + token.length,
+          let body = text.clamped_view(
+            start=token.offset,
+            end=token.offset + token.length,
           )
           for c in body {
             if c == '\r' || c == '\n' {
@@ -36,6 +36,6 @@ pub fn strip_comments(
       _ => ()
     }
   }
-  output.write_string(text.view(start_offset=end).to_owned())
+  output.write_string(text.clamped_view(start=end).to_owned())
   output.to_string()
 }

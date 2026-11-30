@@ -1,0 +1,227 @@
+{
+  "scope": "Implementation-defined i_ decisions, not mandatory conformance passes; all cases are executed and reported.",
+  "basis": "docs/STANDARDS.md: exact numeric lexemes, UTF-16 escape retention, fatal UTF-8, BOM rejection, default max_depth 128.",
+  "defaultMaxDepth": 128,
+  "cases": {
+    "i_number_double_huge_neg_exp.json": {
+      "accepted": true,
+      "stage": "parser",
+      "reason": "Preserve the legal numeric lexeme even beyond Double precision/range; no exact-arithmetic claim."
+    },
+    "i_number_huge_exp.json": {
+      "accepted": true,
+      "stage": "parser",
+      "reason": "Preserve the legal numeric lexeme even beyond Double precision/range; no exact-arithmetic claim."
+    },
+    "i_number_neg_int_huge_exp.json": {
+      "accepted": true,
+      "stage": "parser",
+      "reason": "Preserve the legal numeric lexeme even beyond Double precision/range; no exact-arithmetic claim."
+    },
+    "i_number_pos_double_huge_exp.json": {
+      "accepted": true,
+      "stage": "parser",
+      "reason": "Preserve the legal numeric lexeme even beyond Double precision/range; no exact-arithmetic claim."
+    },
+    "i_number_real_neg_overflow.json": {
+      "accepted": true,
+      "stage": "parser",
+      "reason": "Preserve the legal numeric lexeme even beyond Double precision/range; no exact-arithmetic claim."
+    },
+    "i_number_real_pos_overflow.json": {
+      "accepted": true,
+      "stage": "parser",
+      "reason": "Preserve the legal numeric lexeme even beyond Double precision/range; no exact-arithmetic claim."
+    },
+    "i_number_real_underflow.json": {
+      "accepted": true,
+      "stage": "parser",
+      "reason": "Preserve the legal numeric lexeme even beyond Double precision/range; no exact-arithmetic claim."
+    },
+    "i_number_too_big_neg_int.json": {
+      "accepted": true,
+      "stage": "parser",
+      "reason": "Preserve the legal numeric lexeme even beyond Double precision/range; no exact-arithmetic claim."
+    },
+    "i_number_too_big_pos_int.json": {
+      "accepted": true,
+      "stage": "parser",
+      "reason": "Preserve the legal numeric lexeme even beyond Double precision/range; no exact-arithmetic claim."
+    },
+    "i_number_very_big_negative_int.json": {
+      "accepted": true,
+      "stage": "parser",
+      "reason": "Preserve the legal numeric lexeme even beyond Double precision/range; no exact-arithmetic claim."
+    },
+    "i_object_key_lone_2nd_surrogate.json": {
+      "accepted": true,
+      "stage": "parser",
+      "reason": "Retain escaped UTF-16 units, including unpaired or inverted surrogates, as allowed by the grammar; interoperability is limited."
+    },
+    "i_string_1st_surrogate_but_2nd_missing.json": {
+      "accepted": true,
+      "stage": "parser",
+      "reason": "Retain escaped UTF-16 units, including unpaired or inverted surrogates, as allowed by the grammar; interoperability is limited."
+    },
+    "i_string_1st_valid_surrogate_2nd_invalid.json": {
+      "accepted": true,
+      "stage": "parser",
+      "reason": "Retain escaped UTF-16 units, including unpaired or inverted surrogates, as allowed by the grammar; interoperability is limited."
+    },
+    "i_string_UTF-16LE_with_BOM.json": {
+      "accepted": false,
+      "stage": "utf8",
+      "diagnosticCodes": [
+        "InvalidUTF8"
+      ],
+      "reason": "Fatal UTF-8 decoding rejects malformed bytes before the String API; do not replace them with U+FFFD."
+    },
+    "i_string_UTF-8_invalid_sequence.json": {
+      "accepted": false,
+      "stage": "utf8",
+      "diagnosticCodes": [
+        "InvalidUTF8"
+      ],
+      "reason": "Fatal UTF-8 decoding rejects malformed bytes before the String API; do not replace them with U+FFFD."
+    },
+    "i_string_UTF8_surrogate_U+D800.json": {
+      "accepted": false,
+      "stage": "utf8",
+      "diagnosticCodes": [
+        "InvalidUTF8"
+      ],
+      "reason": "Fatal UTF-8 decoding rejects malformed bytes before the String API; do not replace them with U+FFFD."
+    },
+    "i_string_incomplete_surrogate_and_escape_valid.json": {
+      "accepted": true,
+      "stage": "parser",
+      "reason": "Retain escaped UTF-16 units, including unpaired or inverted surrogates, as allowed by the grammar; interoperability is limited."
+    },
+    "i_string_incomplete_surrogate_pair.json": {
+      "accepted": true,
+      "stage": "parser",
+      "reason": "Retain escaped UTF-16 units, including unpaired or inverted surrogates, as allowed by the grammar; interoperability is limited."
+    },
+    "i_string_incomplete_surrogates_escape_valid.json": {
+      "accepted": true,
+      "stage": "parser",
+      "reason": "Retain escaped UTF-16 units, including unpaired or inverted surrogates, as allowed by the grammar; interoperability is limited."
+    },
+    "i_string_invalid_lonely_surrogate.json": {
+      "accepted": true,
+      "stage": "parser",
+      "reason": "Retain escaped UTF-16 units, including unpaired or inverted surrogates, as allowed by the grammar; interoperability is limited."
+    },
+    "i_string_invalid_surrogate.json": {
+      "accepted": true,
+      "stage": "parser",
+      "reason": "Retain escaped UTF-16 units, including unpaired or inverted surrogates, as allowed by the grammar; interoperability is limited."
+    },
+    "i_string_invalid_utf-8.json": {
+      "accepted": false,
+      "stage": "utf8",
+      "diagnosticCodes": [
+        "InvalidUTF8"
+      ],
+      "reason": "Fatal UTF-8 decoding rejects malformed bytes before the String API; do not replace them with U+FFFD."
+    },
+    "i_string_inverted_surrogates_U+1D11E.json": {
+      "accepted": true,
+      "stage": "parser",
+      "reason": "Retain escaped UTF-16 units, including unpaired or inverted surrogates, as allowed by the grammar; interoperability is limited."
+    },
+    "i_string_iso_latin_1.json": {
+      "accepted": false,
+      "stage": "utf8",
+      "diagnosticCodes": [
+        "InvalidUTF8"
+      ],
+      "reason": "Fatal UTF-8 decoding rejects malformed bytes before the String API; do not replace them with U+FFFD."
+    },
+    "i_string_lone_second_surrogate.json": {
+      "accepted": true,
+      "stage": "parser",
+      "reason": "Retain escaped UTF-16 units, including unpaired or inverted surrogates, as allowed by the grammar; interoperability is limited."
+    },
+    "i_string_lone_utf8_continuation_byte.json": {
+      "accepted": false,
+      "stage": "utf8",
+      "diagnosticCodes": [
+        "InvalidUTF8"
+      ],
+      "reason": "Fatal UTF-8 decoding rejects malformed bytes before the String API; do not replace them with U+FFFD."
+    },
+    "i_string_not_in_unicode_range.json": {
+      "accepted": false,
+      "stage": "utf8",
+      "diagnosticCodes": [
+        "InvalidUTF8"
+      ],
+      "reason": "Fatal UTF-8 decoding rejects malformed bytes before the String API; do not replace them with U+FFFD."
+    },
+    "i_string_overlong_sequence_2_bytes.json": {
+      "accepted": false,
+      "stage": "utf8",
+      "diagnosticCodes": [
+        "InvalidUTF8"
+      ],
+      "reason": "Fatal UTF-8 decoding rejects malformed bytes before the String API; do not replace them with U+FFFD."
+    },
+    "i_string_overlong_sequence_6_bytes.json": {
+      "accepted": false,
+      "stage": "utf8",
+      "diagnosticCodes": [
+        "InvalidUTF8"
+      ],
+      "reason": "Fatal UTF-8 decoding rejects malformed bytes before the String API; do not replace them with U+FFFD."
+    },
+    "i_string_overlong_sequence_6_bytes_null.json": {
+      "accepted": false,
+      "stage": "utf8",
+      "diagnosticCodes": [
+        "InvalidUTF8"
+      ],
+      "reason": "Fatal UTF-8 decoding rejects malformed bytes before the String API; do not replace them with U+FFFD."
+    },
+    "i_string_truncated-utf-8.json": {
+      "accepted": false,
+      "stage": "utf8",
+      "diagnosticCodes": [
+        "InvalidUTF8"
+      ],
+      "reason": "Fatal UTF-8 decoding rejects malformed bytes before the String API; do not replace them with U+FFFD."
+    },
+    "i_string_utf16BE_no_BOM.json": {
+      "accepted": false,
+      "stage": "utf8",
+      "diagnosticCodes": [
+        "InvalidUTF8"
+      ],
+      "reason": "Fatal UTF-8 decoding rejects malformed bytes before the String API; do not replace them with U+FFFD."
+    },
+    "i_string_utf16LE_no_BOM.json": {
+      "accepted": false,
+      "stage": "utf8",
+      "diagnosticCodes": [
+        "InvalidUTF8"
+      ],
+      "reason": "Fatal UTF-8 decoding rejects malformed bytes before the String API; do not replace them with U+FFFD."
+    },
+    "i_structure_500_nested_arrays.json": {
+      "accepted": false,
+      "stage": "parser",
+      "diagnosticCodes": [
+        "NestingTooDeep"
+      ],
+      "reason": "The default max_depth is 128. The separate configured-depth check uses maxDepth 512."
+    },
+    "i_structure_UTF-8_BOM_empty_object.json": {
+      "accepted": false,
+      "stage": "parser",
+      "diagnosticCodes": [
+        "InvalidSymbol"
+      ],
+      "reason": "Preserve a leading UTF-8 BOM during decoding and reject it in strict syntax; RFC 8259 permits this choice."
+    }
+  }
+}

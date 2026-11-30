@@ -53,8 +53,8 @@ pub fn node_value(node : Node) -> Json {
 /// including the right endpoint; ties prefer the earlier source child.
 pub fn node_at_offset(
   node : Node,
-  offset : Int,
-  include_right_bound? : Bool = false,
+  offset : Int32,
+  include_right_bound~ : Bool = false,
 ) -> Node? {
   fn contains(value : Node) -> Bool {
     offset >= value.offset &&

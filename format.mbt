@@ -1,5 +1,5 @@
 ///|
-fn format_boundary(text : String, offset : Int) -> Bool {
+fn format_boundary(text : String, offset : Int32) -> Bool {
   if offset < 0 || offset > text.length() {
     return false
   }
@@ -50,7 +50,7 @@ fn format_line_range(text : String, range : TextRange) -> TextRange {
 }
 
 ///|
-fn format_indent(depth : Int, options : FormatOptions) -> String {
+fn format_indent(depth : Int32, options : FormatOptions) -> String {
   if options.use_tabs {
     String::make(depth, '\t')
   } else {
@@ -77,13 +77,13 @@ fn format_comment(kind : TokenKind) -> Bool {
 /// Plan only whitespace changes, trimming unchanged prefixes and suffixes.
 fn format_gap(
   text : String,
-  start : Int,
-  end : Int,
+  start : Int32,
+  end : Int32,
   content : String,
   range : TextRange,
   edits : Array[TextEdit],
 ) -> Unit {
-  let old = text.view(start_offset=start, end_offset=end)
+  let old = text.clamped_view(start~, end~)
   let mut prefix = 0
   while prefix < old.length() &&
         prefix < content.length() &&
@@ -100,7 +100,7 @@ fn format_gap(
   let offset = start + prefix
   let length = old.length() - prefix - suffix
   let replacement = content
-    .view(start_offset=prefix, end_offset=content.length() - suffix)
+    .clamped_view(start=prefix, end=content.length() - suffix)
     .to_owned()
   if length == 0 && replacement == "" {
     return
@@ -130,8 +130,8 @@ fn format_gap(
 /// context is nevertheless computed from the complete document.
 pub fn format(
   text : String,
-  options? : FormatOptions = FormatOptions::default(),
-  range? : TextRange? = None,
+  options~ : FormatOptions = FormatOptions::default(),
+  range~ : TextRange? = None,
 ) -> Result[Array[TextEdit], EditError] {
   if options.indent_size < 0 || options.indent_size > 16 {
     return Err(InvalidOptions("indent_size must be between 0 and 16"))
@@ -171,7 +171,7 @@ pub fn format(
       depth -= 1
     }
     let newline = options.eol + format_indent(depth, options)
-    let original = text.view(start_offset=end, end_offset=token.offset)
+    let original = text.clamped_view(start=end, end=token.offset)
     let gap = match previous {
       None => ""
       Some(previous) => {
@@ -196,9 +196,9 @@ pub fn format(
         } else if previous.kind == Colon {
           " "
         } else if previous.kind == BlockComment {
-          let body = text.view(
-            start_offset=previous.offset,
-            end_offset=previous.offset + previous.length,
+          let body = text.clamped_view(
+            start=previous.offset,
+            end=previous.offset + previous.length,
           )
           if format_has_break(original) || format_has_break(body) {
             newline

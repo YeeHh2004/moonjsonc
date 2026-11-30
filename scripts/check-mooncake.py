@@ -13,7 +13,8 @@ required = {'moon.mod','moon.pkg','pkg.generated.mbti','LICENSE','NOTICE.md','RE
             'licenses/MoonBit-core-LICENSE','examples/basic/main.mbt',
             'examples/editor/main.mbt','examples/transaction/main.mbt',
             'standards_test.mbt','docs/STANDARDS.md','docs/PROPOSAL.zh-CN.md',
-            'examples/standards/main.mbt','examples/standards/moon.pkg'}
+            'examples/standards/main.mbt','examples/standards/moon.pkg',
+            'docs/REVIEW.md','docs/VALIDATION.md','docs/DEVELOPMENT.md'}
 with zipfile.ZipFile(archive) as z:
     assert z.testzip() is None
     names=set(z.namelist())

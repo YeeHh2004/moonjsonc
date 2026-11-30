@@ -4,8 +4,8 @@ priv struct JcParser {
   options : ParseOptions
   report_duplicate_keys : Bool
   diagnostics : Array[Diagnostic]
-  mut cursor : Int
-  mut nodes : Int
+  mut cursor : Int32
+  mut nodes : Int32
 }
 
 ///|
@@ -45,7 +45,7 @@ fn jc_leaf(kind : NodeKind, token : Token, value : Json) -> Node {
 }
 
 ///|
-fn JcParser::skip_container(self : JcParser) -> Int {
+fn JcParser::skip_container(self : JcParser) -> Int32 {
   let mut depth = 0
   let mut finish = self.peek().offset
   while self.peek().kind != Eof {
@@ -66,7 +66,7 @@ fn JcParser::skip_container(self : JcParser) -> Int {
 }
 
 ///|
-fn JcParser::value(self : JcParser, depth : Int) -> Node? {
+fn JcParser::value(self : JcParser, depth : Int32) -> Node? {
   let token = self.peek()
   self.nodes += 1
   if self.nodes > 100000 {
@@ -99,7 +99,7 @@ fn JcParser::value(self : JcParser, depth : Int) -> Node? {
     }
     StringToken => {
       self.advance() |> ignore
-      Some(jc_leaf(StringNode, token, token.value.to_json()))
+      Some(jc_leaf(StringNode, token, @json.to_json(token.value)))
     }
     NumberToken => {
       self.advance() |> ignore
@@ -128,7 +128,7 @@ fn JcParser::value(self : JcParser, depth : Int) -> Node? {
     }
     TrueToken | FalseToken => {
       self.advance() |> ignore
-      Some(jc_leaf(BooleanNode, token, (token.kind == TrueToken).to_json()))
+      Some(jc_leaf(BooleanNode, token, @json.to_json(token.kind == TrueToken)))
     }
     NullToken => {
       self.advance() |> ignore
@@ -142,7 +142,7 @@ fn JcParser::value(self : JcParser, depth : Int) -> Node? {
 }
 
 ///|
-fn JcParser::container(self : JcParser, depth : Int, object : Bool) -> Node {
+fn JcParser::container(self : JcParser, depth : Int32, object : Bool) -> Node {
   let opening = self.advance()
   let closing = if object { CloseBrace } else { CloseBracket }
   let children : Array[Node] = []
@@ -176,7 +176,7 @@ fn JcParser::container(self : JcParser, depth : Int, object : Bool) -> Node {
         continue
       }
       let key_token = self.advance()
-      let key = jc_leaf(StringNode, key_token, key_token.value.to_json())
+      let key = jc_leaf(StringNode, key_token, @json.to_json(key_token.value))
       if self.peek().kind == Colon {
         self.advance() |> ignore
       } else {
@@ -258,9 +258,9 @@ fn JcParser::container(self : JcParser, depth : Int, object : Bool) -> Node {
     offset: opening.offset,
     length: finish - opening.offset,
     value: if object {
-      members.to_json()
+      @json.to_json(members)
     } else {
-      elements.to_json()
+      @json.to_json(elements)
     },
     children,
   }
@@ -335,7 +335,7 @@ fn jc_parse_document(
 /// to last-key-wins Json. Depth is 1..512, diagnostics 1..1000; values <=100000.
 pub fn parse(
   text : String,
-  options? : ParseOptions = ParseOptions::default(),
+  options~ : ParseOptions = ParseOptions::default(),
 ) -> Document {
   jc_parse_document(text, options, true)
 }
@@ -350,8 +350,8 @@ pub fn parse(
 /// Limits are the same as parse: depth 1..512, errors 1..1000, <=100000 values.
 pub fn parse_json(
   text : String,
-  max_depth? : Int = 128,
-  max_errors? : Int = 100,
+  max_depth~ : Int32 = 128,
+  max_errors~ : Int32 = 100,
 ) -> Result[Document, Array[Diagnostic]] {
   let document = jc_parse_document(
     text,

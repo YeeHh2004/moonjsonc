@@ -1,12 +1,13 @@
 ///|
 /// Source positions are zero-based UTF-16 line and column indices.
+#derive(Eq, @debug.Debug)
 pub(all) struct Location {
   path : Array[PathSegment]
   is_property_key : Bool
-  offset : Int
-  line : Int
-  column : Int
-} derive(Eq, @debug.Debug)
+  offset : Int32
+  line : Int32
+  column : Int32
+}
 
 ///|
 fn path_with(
@@ -19,19 +20,20 @@ fn path_with(
 }
 
 ///|
+#derive(Eq)
 priv enum LocatePhase {
   LocKey
   LocColon
   LocValue
   LocDone
-} derive(Eq)
+}
 
 ///|
 priv struct LocateFrame {
   object : Bool
   mut phase : LocatePhase
   mut key : String
-  mut index : Int
+  mut index : Int32
 }
 
 ///| Track the source prefix, rather than inferring cursor state from recovered
@@ -46,7 +48,7 @@ priv struct LocateFrame {
 
 ///|
 /// EOF, where a recovered tree's final span cannot distinguish open and closed.
-fn location_prefix(doc : Document, at : Int) -> (Array[PathSegment], Bool) {
+fn location_prefix(doc : Document, at : Int32) -> (Array[PathSegment], Bool) {
   let stack : Array[LocateFrame] = []
   let mut started = false
   for token in doc.tokens {
@@ -173,7 +175,7 @@ fn location_prefix(doc : Document, at : Int) -> (Array[PathSegment], Bool) {
 /// in source units plus tokens and stores one frame per open container.
 pub fn get_location(
   doc : Document,
-  offset : Int,
+  offset : Int32,
 ) -> Result[Location, EditError] {
   if offset < 0 || offset > doc.text.length() {
     return Err(InvalidEdit("cursor offset is outside the source"))

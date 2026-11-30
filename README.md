@@ -15,6 +15,9 @@
 [行为契约](docs/BEHAVIOR.md) · [功能对照](docs/COMPATIBILITY.md) ·
 [选题与生态差异](docs/SELECTION.md)
 
+最终版本的功能范围、复现入口、标准测试与发布验证见
+[验收与维护索引](docs/REVIEW.md)。
+
 ## Why source editing?
 
 A configuration updater should be able to change a command without deleting
@@ -34,10 +37,14 @@ unrelated whitespace and `9007199254740993` remain exactly as written.
 
 ## Install and use from MoonBit
 
-Tested/pinned toolchain: **moonc 0.10.14+7d59c7ec9**, with matching core.
+Version **0.2.0** is verified with the official compiler and matching core
+**1.0.0-rc1+3c0520448** (2026-11-26). CI pins that complete version and a separate
+weekly job checks the official latest toolchain. Install via the
+[official download page](https://www.moonbitlang.com/download/) and confirm the
+active installation with `moon version --all`.
 
 ```sh
-moon add YeeHh2004/moonjsonc@0.1.1
+moon add YeeHh2004/moonjsonc@0.2.0
 ```
 
 Add the import to your package's `moon.pkg`:
@@ -74,6 +81,15 @@ limits. `parse_json(text)` returns `Result[Document, Array[Diagnostic]]`; it
 accepts all six value types and scalar roots, and always disables comments,
 trailing commas and empty documents. Duplicate names remain valid syntax and
 are retained in the tree; configuration edits continue to reject ambiguity.
+
+```moonbit
+fn main {
+  match @jsonc.parse_json("{\"enabled\":true,\"id\":9007199254740993}") {
+    Ok(document) => println(document.text)
+    Err(diagnostics) => for item in diagnostics { println(item.message) }
+  }
+}
+```
 
 ```sh
 moon run examples/standards --target js
@@ -155,10 +171,21 @@ patches. A transaction reads an array of operations from a JSON file:
 node cli/moonjsonc.mjs transaction deployment.jsonc operations.json
 ```
 
-The workbench is at `http://127.0.0.1:4173`. It includes all three presets,
+The workbench is at `http://127.0.0.1:4173`. It includes four presets,
 editable source, patch/diagnostic inspection, explicit adoption and download.
 It sends no source data to a server. [Transport documentation](docs/PROTOCOL.md)
 describes embedding the same engine in another host.
+
+The fourth preset demonstrates **standard JSON** directly. Select JSON/JSONC,
+check syntax or inspect the source-positioned tree; numeric nodes display their
+exact source spelling. Strict mode also checks input before mutations. Changing
+source, operation parameters or syntax invalidates a previous preview.
+
+Tagged [GitHub releases](https://github.com/YeeHh2004/moonjsonc/releases) include
+a ZIP with the compiled JS engine, CLI, workbench, licenses and checksums. After
+extracting it, Node.js 22+ can run `node cli/moonjsonc.mjs --help` or
+`node scripts/serve.mjs` without installing MoonBit or npm dependencies.
+Install the Mooncakes package when consuming the native MoonBit API.
 
 ## Verification and scope
 
@@ -167,6 +194,24 @@ Node workflows, an independent MoonBit consumer, package contents and Chromium
 interactions on Linux; compiler/build/host checks also run on Windows. Seeded
 tests compare scanning, parsing, formatting, stripping and structural edits
 against Microsoft's `jsonc-parser@3.3.1`, with deliberate differences recorded.
+
+The complete, pinned [JSONTestSuite corpus](tests/fixtures/json-testsuite/README.md)
+also runs in CI: 95 mandatory valid cases accepted, 188 invalid cases rejected,
+and all 35 implementation-defined cases recorded with explicit policies. Raw
+malformed UTF-8 is checked through the real CLI. The corpus is test-only and is
+excluded from the Mooncakes archive.
+
+From a clone with the pinned MoonBit toolchain, Node.js 22+ and Python 3:
+
+```sh
+npm ci --ignore-scripts
+node scripts/verify.mjs
+```
+
+Add `--browser` after installing Chromium (`npx playwright install chromium`).
+This verifies both backends, all examples, host tests, an independent consumer
+and actual package contents. See [DEVELOPMENT](docs/DEVELOPMENT.md) for individual
+commands and [VALIDATION](docs/VALIDATION.md) for what the counts measure.
 
 See [reproducible development commands](docs/DEVELOPMENT.md) and
 [validation evidence](docs/VALIDATION.md). This project implements the main

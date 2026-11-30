@@ -1,5 +1,5 @@
 ///|
-fn edit_is_boundary(text : String, position : Int) -> Bool {
+fn edit_is_boundary(text : String, position : Int32) -> Bool {
   if position == 0 || position == text.length() {
     return true
   }
@@ -9,7 +9,7 @@ fn edit_is_boundary(text : String, position : Int) -> Bool {
 }
 
 ///|
-fn edit_slice(text : String, start : Int, end : Int) -> String {
+fn edit_slice(text : String, start : Int32, end : Int32) -> String {
   text[start:end].to_owned()
 }
 

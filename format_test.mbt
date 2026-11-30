@@ -1,8 +1,8 @@
 ///|
 fn formatted_for_test(
   text : String,
-  options? : @moonjsonc.FormatOptions = @moonjsonc.FormatOptions::default(),
-  range? : @moonjsonc.TextRange? = None,
+  options~ : @moonjsonc.FormatOptions = @moonjsonc.FormatOptions::default(),
+  range~ : @moonjsonc.TextRange? = None,
 ) -> String {
   let edits = match @moonjsonc.format(text, options~, range~) {
     Ok(edits) => edits
@@ -22,7 +22,7 @@ fn raw_tokens_for_test(text : String) -> Array[String] {
   })
   .map(fn(token) {
     text
-    .view(start_offset=token.offset, end_offset=token.offset + token.length)
+    .clamped_view(start=token.offset, end=token.offset + token.length)
     .to_owned()
   })
 }
@@ -181,7 +181,7 @@ test "format gap edits are sorted disjoint and preserve semantic value" {
     for edit in edits {
       assert_true(edit.offset >= end)
       end = edit.offset + edit.length
-      for c in text.view(start_offset=edit.offset, end_offset=end) {
+      for c in text.clamped_view(start=edit.offset, end~) {
         assert_true(c == ' ' || c == '\t' || c == '\r' || c == '\n')
       }
     }

@@ -1,45 +1,50 @@
 ///|
+#derive(@json.FromJson)
 priv struct Options {
-  indentSize : Int?
+  indentSize : Int32?
   useTabs : Bool?
   eol : String?
   finalNewline : Bool?
   allowComments : Bool?
   allowTrailingComma : Bool?
   allowEmpty : Bool?
-  maxDepth : Int?
-  maxErrors : Int?
-} derive(@json.FromJson)
+  maxDepth : Int32?
+  maxErrors : Int32?
+}
 
 ///|
+#derive(@json.FromJson)
 priv struct Range {
-  offset : Int
-  length : Int
-} derive(@json.FromJson)
+  offset : Int32
+  length : Int32
+}
 
 ///|
+#derive(@json.FromJson)
 priv struct Edit {
-  offset : Int
-  length : Int
+  offset : Int32
+  length : Int32
   content : String
-} derive(@json.FromJson)
+}
 
 ///|
+#derive(@json.FromJson)
 priv struct Change {
   op : String
   path : Array[Json]
   value : String?
-  index : Int?
-} derive(@json.FromJson)
+  index : Int32?
+}
 
 ///|
+#derive(@json.FromJson)
 priv struct Request {
   op : String
   source : String
   path : Array[Json]?
   value : String?
-  offset : Int?
-  index : Int?
+  offset : Int32?
+  index : Int32?
   options : Options?
   range : Range?
   operations : Array[Change]?
@@ -47,7 +52,7 @@ priv struct Request {
   expectedSource : String?
   ignoreTrivia : Bool?
   replaceWithSpaces : Bool?
-} derive(@json.FromJson)
+}
 
 ///|
 fn diagnostics(items : Array[@jsonc.Diagnostic]) -> Json {
@@ -119,6 +124,68 @@ fn path_json(path : Array[@jsonc.PathSegment]) -> Json {
       }
     }),
   )
+}
+
+///|
+// Reserve envelope/diagnostic space and bound repeated raw/value projections
+// before constructing a response tree. Serializing one cached value is bounded
+// by the input; recursively materializing every subtree without this guard is not.
+priv struct ResponseBudget {
+  mut remaining : Int32
+}
+
+///|
+fn tree_fits(
+  source : String,
+  node : @jsonc.Node,
+  budget : ResponseBudget,
+) -> Bool {
+  if node.length > budget.remaining || budget.remaining < 256 {
+    return false
+  }
+  let raw = source[node.offset:node.offset + node.length].to_owned()
+  let raw_size = Json::string(raw).stringify().length()
+  let value_size = if node.kind == NumberNode {
+    raw_size
+  } else {
+    node.value.stringify().length()
+  }
+  let cost = raw_size + value_size + 256
+  if cost > budget.remaining {
+    return false
+  }
+  budget.remaining -= cost
+  for child in node.children {
+    if !tree_fits(source, child, budget) {
+      return false
+    }
+  }
+  true
+}
+
+///|
+fn bounded_tree(source : String, node : @jsonc.Node) -> Json? {
+  let budget : ResponseBudget = { remaining: 2097152 - 262144, }
+  if tree_fits(source, node, budget) {
+    Some(node_json(source, node))
+  } else {
+    None
+  }
+}
+
+///|
+fn tree_too_large() -> Json {
+  failure(InvalidOptions("syntax tree response exceeds the 2 Mi UTF-16 budget"))
+}
+
+///|
+fn item_fits(item : Json, budget : ResponseBudget) -> Bool {
+  let cost = item.stringify().length() + 1
+  if cost > budget.remaining {
+    return false
+  }
+  budget.remaining -= cost
+  true
 }
 
 ///|
@@ -256,16 +323,22 @@ pub fn process(text : String) -> String {
           max_depth=parse_options.max_depth,
           max_errors=parse_options.max_errors,
         ) {
-        Ok(doc) =>
+        Ok(doc) => {
+          let tree : Json = match doc.root {
+            Some(n) =>
+              match bounded_tree(request.source, n) {
+                Some(tree) => tree
+                None => return tree_too_large().stringify()
+              }
+            None => Json::null()
+          }
           {
             "ok": true,
             "valid": true,
             "diagnostics": diagnostics([]),
-            "tree": match doc.root {
-              Some(n) => node_json(request.source, n)
-              None => Json::null()
-            },
+            "tree": tree,
           }
+        }
         Err(items) =>
           {
             "ok": true,
@@ -276,14 +349,19 @@ pub fn process(text : String) -> String {
       }
     "parse" | "check" => {
       let doc = @jsonc.parse(request.source, options=parse_options)
+      let tree : Json = match doc.root {
+        Some(n) =>
+          match bounded_tree(request.source, n) {
+            Some(tree) => tree
+            None => return tree_too_large().stringify()
+          }
+        None => Json::null()
+      }
       {
         "ok": true,
         "valid": doc.diagnostics.is_empty(),
         "diagnostics": diagnostics(doc.diagnostics),
-        "tree": match doc.root {
-          Some(n) => node_json(request.source, n)
-          None => Json::null()
-        },
+        "tree": tree,
       }
     }
     "find" => {
@@ -292,14 +370,15 @@ pub fn process(text : String) -> String {
         Some(n) => @jsonc.find_node(n, path)
         None => None
       }
-      {
-        "ok": true,
-        "node": match node {
-          Some(n) => node_json(request.source, n)
-          None => Json::null()
-        },
-        "diagnostics": diagnostics(doc.diagnostics),
+      let tree : Json = match node {
+        Some(n) =>
+          match bounded_tree(request.source, n) {
+            Some(tree) => tree
+            None => return tree_too_large().stringify()
+          }
+        None => Json::null()
       }
+      { "ok": true, "node": tree, "diagnostics": diagnostics(doc.diagnostics) }
     }
     "locate" => {
       let doc = @jsonc.parse(request.source, options=parse_options)
@@ -325,16 +404,28 @@ pub fn process(text : String) -> String {
         ).stringify()
       }
       let events : Array[Json] = []
+      let budget : ResponseBudget = { remaining: 2097152 - 262144, }
+      let mut too_large = false
       let count = @jsonc.visit(doc, e => {
-        events.push({
+        let event : Json = {
           "kind": e.kind,
           "offset": e.offset,
           "length": e.length,
           "path": path_json(e.path),
           "value": e.value,
-        })
+        }
+        if !item_fits(event, budget) {
+          too_large = true
+          return false
+        }
+        events.push(event)
         true
       })
+      if too_large {
+        return failure(
+          InvalidOptions("visitor response exceeds the 2 Mi UTF-16 budget"),
+        ).stringify()
+      }
       {
         "ok": true,
         "events": @json.to_json(events),
@@ -347,7 +438,9 @@ pub fn process(text : String) -> String {
         request.source,
         ignore_trivia=request.ignoreTrivia.unwrap_or(false),
       )
-      let items = tokens.map(t => {
+      let items : Array[Json] = []
+      let budget : ResponseBudget = { remaining: 2097152 - 262144, }
+      for t in tokens {
         let result : Json = {
           "kind": token_kind(t.kind),
           "offset": t.offset,
@@ -355,8 +448,13 @@ pub fn process(text : String) -> String {
           "value": t.value,
           "error": @json.to_json(t.error),
         }
-        result
-      })
+        if !item_fits(result, budget) {
+          return failure(
+            InvalidOptions("scanner response exceeds the 2 Mi UTF-16 budget"),
+          ).stringify()
+        }
+        items.push(result)
+      }
       { "ok": true, "tokens": @json.to_json(items) }
     }
     "strip" =>

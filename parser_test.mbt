@@ -10,16 +10,16 @@ test "parser JSONC trees retain property structure comments trailing commas and 
   assert_eq(root.children.length(), 2)
   assert_eq(root.children[0].kind, @moonjsonc.PropertyNode)
   assert_eq(root.children[0].children.length(), 2)
-  assert_eq(root.children[0].children[0].value, "a".to_json())
+  assert_eq(root.children[0].children[0].value, @json.to_json("a"))
   let nested = @moonjsonc.find_node(root, [
     @moonjsonc.Key("a"),
     @moonjsonc.Index(1),
     @moonjsonc.Key("😀"),
   ]).unwrap()
-  assert_eq(nested.value, "x".to_json())
+  assert_eq(nested.value, @json.to_json("x"))
   assert_eq(
     source
-    .view(start_offset=nested.offset, end_offset=nested.offset + nested.length)
+    .clamped_view(start=nested.offset, end=nested.offset + nested.length)
     .to_owned(),
     "\"x\"",
   )
@@ -35,7 +35,7 @@ test "parser preserves exact numeric spellings including huge exponents and nega
     let node = values[i]
     assert_eq(
       source
-      .view(start_offset=node.offset, end_offset=node.offset + node.length)
+      .clamped_view(start=node.offset, end=node.offset + node.length)
       .to_owned(),
       spelling,
     )
@@ -143,10 +143,10 @@ test "parser string decoding covers surrogate pairs lone UTF16 units and control
   )
   assert_eq(doc.diagnostics.length(), 0)
   let values = doc.root.unwrap().children
-  assert_eq(values[0].value, "😀".to_json())
+  assert_eq(values[0].value, @json.to_json("😀"))
   match values[1].value {
     String(s) => assert_eq(s.code_units()[0].to_int(), 0xD800)
     _ => fail("expected string")
   }
-  assert_eq(values[2].value, "a\n\t\u0000b".to_json())
+  assert_eq(values[2].value, @json.to_json("a\n\t\u0000b"))
 }

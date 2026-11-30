@@ -12,7 +12,7 @@ test "tree navigation distinguishes keys indices empty paths and absent values" 
       @moonjsonc.Index(2),
       @moonjsonc.Key("a/b~c"),
     ]).unwrap().value,
-    "ok".to_json(),
+    @json.to_json("ok"),
   )
   for
     path in [

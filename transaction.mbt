@@ -142,8 +142,8 @@ fn transaction_preflight(
 pub fn transact(
   text : String,
   operations : Array[Operation],
-  options? : FormatOptions = FormatOptions::default(),
-  expected_source? : String? = None,
+  options~ : FormatOptions = FormatOptions::default(),
+  expected_source~ : String? = None,
 ) -> Result[Transaction, EditError] {
   if expected_source is Some(expected) && text != expected {
     return Err(Conflict("source differs from the expected snapshot"))

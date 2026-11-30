@@ -1,5 +1,6 @@
 ///|
 /// All offsets and lengths are UTF-16 code units, on every backend.
+#derive(Eq, @debug.Debug)
 pub(all) enum TokenKind {
   OpenBrace
   CloseBrace
@@ -18,26 +19,29 @@ pub(all) enum TokenKind {
   LineBreak
   Unknown
   Eof
-} derive(Eq, @debug.Debug)
+}
 
 ///|
+#derive(Eq, @debug.Debug)
 pub(all) struct Token {
   kind : TokenKind
-  offset : Int
-  length : Int
+  offset : Int32
+  length : Int32
   value : String
   error : String?
-} derive(Eq, @debug.Debug)
+}
 
 ///|
+#derive(Eq, @debug.Debug)
 pub(all) struct Diagnostic {
   code : String
-  offset : Int
-  length : Int
+  offset : Int32
+  length : Int32
   message : String
-} derive(Eq, @debug.Debug)
+}
 
 ///|
+#derive(Eq, @debug.Debug)
 pub(all) enum NodeKind {
   ObjectNode
   ArrayNode
@@ -46,36 +50,39 @@ pub(all) enum NodeKind {
   NumberNode
   BooleanNode
   NullNode
-} derive(Eq, @debug.Debug)
+}
 
 ///| Property children are [key, value]; object children are properties.
 
 ///|
 /// Scalar value is decoded Json; original numeric spelling stays in source.
+#derive(@debug.Debug)
 pub(all) struct Node {
   kind : NodeKind
-  offset : Int
-  length : Int
+  offset : Int32
+  length : Int32
   value : Json
   children : Array[Node]
-} derive(@debug.Debug)
+}
 
 ///|
+#derive(@debug.Debug)
 pub(all) struct Document {
   text : String
   tokens : Array[Token]
   root : Node?
   diagnostics : Array[Diagnostic]
-} derive(@debug.Debug)
+}
 
 ///|
+#derive(Eq, @debug.Debug)
 pub(all) struct ParseOptions {
   allow_comments : Bool
   allow_trailing_comma : Bool
   allow_empty : Bool
-  max_depth : Int
-  max_errors : Int
-} derive(Eq, @debug.Debug)
+  max_depth : Int32
+  max_errors : Int32
+}
 
 ///|
 pub fn ParseOptions::default() -> ParseOptions {
@@ -89,31 +96,35 @@ pub fn ParseOptions::default() -> ParseOptions {
 }
 
 ///|
+#derive(Eq, @debug.Debug)
 pub(all) enum PathSegment {
   Key(String)
-  Index(Int)
-} derive(Eq, @debug.Debug)
+  Index(Int32)
+}
 
 ///|
+#derive(Eq, @debug.Debug)
 pub(all) struct TextEdit {
-  offset : Int
-  length : Int
+  offset : Int32
+  length : Int32
   content : String
-} derive(Eq, @debug.Debug)
+}
 
 ///|
+#derive(Eq, @debug.Debug)
 pub(all) struct TextRange {
-  offset : Int
-  length : Int
-} derive(Eq, @debug.Debug)
+  offset : Int32
+  length : Int32
+}
 
 ///|
+#derive(Eq, @debug.Debug)
 pub(all) struct FormatOptions {
-  indent_size : Int
+  indent_size : Int32
   use_tabs : Bool
   eol : String
   final_newline : Bool
-} derive(Eq, @debug.Debug)
+}
 
 ///|
 pub fn FormatOptions::default() -> FormatOptions {
@@ -121,6 +132,7 @@ pub fn FormatOptions::default() -> FormatOptions {
 }
 
 ///|
+#derive(Eq, @debug.Debug)
 pub(all) enum EditError {
   InvalidDocument(Array[Diagnostic])
   InvalidValue(Array[Diagnostic])
@@ -128,23 +140,25 @@ pub(all) enum EditError {
   InvalidEdit(String)
   Conflict(String)
   InvalidOptions(String)
-} derive(Eq, @debug.Debug)
+}
 
 ///|
 /// Values are strict JSON source to preserve exact number spelling.
+#derive(Eq, @debug.Debug)
 pub(all) enum Operation {
   Set(Array[PathSegment], String)
   Remove(Array[PathSegment])
-  Insert(Array[PathSegment], Int, String)
+  Insert(Array[PathSegment], Int32, String)
   Test(Array[PathSegment], String)
-} derive(Eq, @debug.Debug)
+}
 
 ///|
+#derive(Eq, @debug.Debug)
 pub(all) struct Transaction {
   text : String
   edits : Array[TextEdit]
-  applied : Int
-} derive(Eq, @debug.Debug)
+  applied : Int32
+}
 
 ///|
 pub extend TokenKind with @debug.Debug::{to_repr}

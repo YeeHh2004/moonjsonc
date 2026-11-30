@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {spawnSync} from 'node:child_process';
-import {mkdtempSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
+import {spawnSync,spawn} from 'node:child_process';
+import {mkdtempSync,writeFileSync,readFileSync,rmSync,symlinkSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -155,4 +155,81 @@ test('CLI preserves a leading BOM for grammar rejection in files and stdin', () 
     assert.equal(dirname(resolve(directory)), resolve(tmpdir()));
     rmSync(directory, {recursive: true, force: true});
   }
+});
+
+test('CLI bounds source, stdin and operations files before parsing', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'moonjsonc-input-limit-'));
+  try {
+    const file = join(directory, 'source.json');
+    const ops = join(directory, 'ops.json');
+    const oversized = Buffer.alloc(8 * 1024 * 1024 + 1, 32);
+    writeFileSync(file, oversized);
+    let result = run(['check', file]);
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /input file exceeds 8 MiB/);
+    assert.equal(result.stdout, '');
+    result = run(['check', '-'], oversized);
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /stdin exceeds 8 MiB/);
+    writeFileSync(file, '{}');
+    writeFileSync(ops, Buffer.concat([oversized, Buffer.from('[]')]));
+    result = run(['transaction', file, ops, '--write']);
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /operations file exceeds 8 MiB/);
+    assert.equal(result.stdout, '');
+    assert.equal(readFileSync(file, 'utf8'), '{}');
+    assert.equal(run(['check', directory]).status, 2);
+  } finally {
+    assert.equal(dirname(resolve(directory)), resolve(tmpdir()));
+    rmSync(directory, {recursive: true, force: true});
+  }
+});
+
+test('CLI checks symlink target sizes and keeps symlink updates disabled', t => {
+  const directory = mkdtempSync(join(tmpdir(), 'moonjsonc-symlink-limit-'));
+  try {
+    const file = join(directory, 'source.json');
+    const link = join(directory, 'link.json');
+    writeFileSync(file, '{}');
+    try { symlinkSync(file, link, 'file'); }
+    catch (error) {
+      if (['EPERM', 'EACCES', 'ENOSYS'].includes(error.code)) {
+        t.skip('Creating symbolic links is unavailable on this host');
+        return;
+      }
+      throw error;
+    }
+    let result = run(['check', link]);
+    assert.equal(result.status, 0, result.stderr);
+    result = run(['set', link, '["x"]', '1', '--write']);
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /--write requires a regular file/);
+    assert.equal(readFileSync(file, 'utf8'), '{}');
+    writeFileSync(file, Buffer.alloc(8 * 1024 * 1024 + 1, 32));
+    result = run(['check', link]);
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /input file exceeds 8 MiB/);
+  } finally {
+    assert.equal(dirname(resolve(directory)), resolve(tmpdir()));
+    rmSync(directory, {recursive: true, force: true});
+  }
+});
+
+test('CLI tolerates consumers closing stdout without an EPIPE stack trace', async () => {
+  const child = spawn(process.execPath, [cli, 'parse', '-'], {
+    stdio: ['pipe', 'pipe', 'pipe'], timeout: 20000,
+  });
+  let stderr = '';
+  child.stderr.on('data', chunk => { stderr += chunk; });
+  child.stdin.on('error', () => {});
+  const exited = new Promise((resolve, reject) => {
+    child.once('error', reject);
+    child.once('close', (code, signal) => resolve({code, signal}));
+  });
+  child.stdout.destroy();
+  child.stdin.end(JSON.stringify('x'.repeat(65536)));
+  const result = await exited;
+  assert.equal(result.signal, null);
+  assert.equal(result.code, 0, stderr);
+  assert.equal(stderr, '');
 });

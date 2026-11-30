@@ -1,8 +1,19 @@
 #!/usr/bin/env node
-import {readFile, rename, unlink, lstat, open} from 'node:fs/promises';
+import {rename, unlink, lstat, stat, open} from 'node:fs/promises';
 import {resolve, dirname, basename, join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {process as run} from '../web/moonjsonc.mjs';
+
+const MAX_INPUT_BYTES = 8 * 1024 * 1024;
+
+// Consumers such as `head` can finish before this command has flushed stdout.
+// Treat a closed output pipe as normal termination instead of an uncaught error.
+process.stdout.on('error', error => {
+  if (error.code === 'EPIPE') { process.exitCode = 0; return; }
+  process.exitCode = 2;
+  process.stderr.write(`MoonJSONC: cannot write stdout: ${error.message}\n`);
+});
+process.stderr.on('error', () => { process.exitCode = 2; });
 
 const usage = `MoonJSONC — source-preserving configuration editing
 Usage: node cli/moonjsonc.mjs COMMAND FILE [ARGUMENTS] [--write] [--json] [--check]
@@ -36,7 +47,32 @@ function decodeUtf8(bytes, description) {
 }
 
 async function readUtf8(path, description = 'input file') {
-  return decodeUtf8(await readFile(path), description);
+  // stat follows a preview's symlink; lstat would only measure the link itself.
+  // Inspect before opening to reject devices/directories and named pipes.
+  const info = await stat(path);
+  if (!info.isFile()) throw new Error(`${description} must be a regular file; use '-' for stdin`);
+  if (info.size > MAX_INPUT_BYTES) throw new Error(`${description} exceeds 8 MiB`);
+  const handle = await open(path, 'r');
+  try {
+    const opened = await handle.stat();
+    if (!opened.isFile()) throw new Error(`${description} must be a regular file`);
+    if (opened.size > MAX_INPUT_BYTES) throw new Error(`${description} exceeds 8 MiB`);
+    const chunks = [];
+    let size = 0;
+    while (true) {
+      // Reading at most one byte past the limit also bounds files growing
+      // between stat and read, before decoding or parsing their contents.
+      const buffer = Buffer.allocUnsafe(Math.min(65536, MAX_INPUT_BYTES + 1 - size));
+      const {bytesRead} = await handle.read(buffer, 0, buffer.length, null);
+      if (bytesRead === 0) break;
+      size += bytesRead;
+      if (size > MAX_INPUT_BYTES) throw new Error(`${description} exceeds 8 MiB`);
+      chunks.push(buffer.subarray(0, bytesRead));
+    }
+    return decodeUtf8(Buffer.concat(chunks, size), description);
+  } finally {
+    await handle.close();
+  }
 }
 
 async function replaceFile(path, original, next) {
@@ -68,10 +104,9 @@ async function main() {
   let source;
   if (name === '-') {
     const chunks=[]; let size=0;
-    for await (const chunk of process.stdin) { size+=chunk.length; if(size>8388608)throw new Error('stdin exceeds 8 MiB'); chunks.push(chunk); }
+    for await (const chunk of process.stdin) { size+=chunk.length; if(size>MAX_INPUT_BYTES)throw new Error('stdin exceeds 8 MiB'); chunks.push(chunk); }
     source=decodeUtf8(Buffer.concat(chunks), 'stdin');
   } else {
-    if((await lstat(resolve(name))).size>8388608)throw new Error('input file exceeds 8 MiB');
     source=await readUtf8(resolve(name));
   }
   let request;

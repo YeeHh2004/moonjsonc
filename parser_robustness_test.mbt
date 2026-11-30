@@ -108,7 +108,7 @@ test "robustness lone surrogate escapes preserve UTF16 keys values and exact spa
   )
   assert_eq(
     @moonjsonc.find_node(root, [@moonjsonc.Key("😀")]).unwrap().value,
-    "𝄞".to_json(),
+    @json.to_json("𝄞"),
   )
 }
 

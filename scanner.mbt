@@ -4,13 +4,13 @@
 priv struct JcScanner {
   source : String
   chars : Array[Char]
-  offsets : Array[Int]
-  mut cursor : Int
+  offsets : Array[Int32]
+  mut cursor : Int32
 }
 
 ///|
-fn jc_source_slice(source : String, start : Int, finish : Int) -> String {
-  source.view(start_offset=start, end_offset=finish).to_owned()
+fn jc_source_slice(source : String, start : Int32, finish : Int32) -> String {
+  source.clamped_view(start~, end=finish).to_owned()
 }
 
 ///|
@@ -242,9 +242,9 @@ fn JcScanner::token(self : JcScanner) -> Token {
 ///|
 /// Lex all JSONC tokens, always ending with Eof. Trivia is retained by default.
 /// String values are decoded; all other values retain their source spelling.
-pub fn scan(text : String, ignore_trivia? : Bool = false) -> Array[Token] {
+pub fn scan(text : String, ignore_trivia~ : Bool = false) -> Array[Token] {
   let chars = text.to_array()
-  let offsets : Array[Int] = []
+  let offsets : Array[Int32] = []
   let mut offset = 0
   for c in chars {
     offsets.push(offset)

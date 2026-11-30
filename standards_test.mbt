@@ -31,22 +31,22 @@ test "strict JSON decodes Unicode and JSON escapes with UTF16 source spans" {
   let source = "{\"😀\":\"汉字é€𝄞\",\"escaped\":\"\\\"\\\\\\/\\b\\f\\n\\r\\t\\u0000\",\"pair\":\"\\uD83D\\uDE00\"}"
   let root = @moonjsonc.parse_json(source).unwrap().root.unwrap()
   let text = @moonjsonc.find_node(root, [@moonjsonc.Key("😀")]).unwrap()
-  assert_eq(text.value, "汉字é€𝄞".to_json())
+  assert_eq(text.value, @json.to_json("汉字é€𝄞"))
   assert_eq(text.offset, 6)
   assert_eq(text.length, 8)
   assert_eq(
     source
-    .view(start_offset=text.offset, end_offset=text.offset + text.length)
+    .clamped_view(start=text.offset, end=text.offset + text.length)
     .to_owned(),
     "\"汉字é€𝄞\"",
   )
   assert_eq(
     @moonjsonc.find_node(root, [@moonjsonc.Key("escaped")]).unwrap().value,
-    "\"\\/\u0008\u000C\n\r\t\u0000".to_json(),
+    @json.to_json("\"\\/\u0008\u000C\n\r\t\u0000"),
   )
   assert_eq(
     @moonjsonc.find_node(root, [@moonjsonc.Key("pair")]).unwrap().value,
-    "😀".to_json(),
+    @json.to_json("😀"),
   )
   // RFC 8259's string grammar also permits escaped unpaired UTF-16 units.
   // Retain them as code units rather than silently replacing or normalizing.
@@ -239,14 +239,10 @@ test "whitespace formatting of strict JSON keeps strict validity and exact token
     ).unwrap()
     assert_true(@moonjsonc.parse_json(formatted) is Ok(_))
     let before = @moonjsonc.scan(source, ignore_trivia=true).map(t => {
-      source
-      .view(start_offset=t.offset, end_offset=t.offset + t.length)
-      .to_owned()
+      source.clamped_view(start=t.offset, end=t.offset + t.length).to_owned()
     })
     let after = @moonjsonc.scan(formatted, ignore_trivia=true).map(t => {
-      formatted
-      .view(start_offset=t.offset, end_offset=t.offset + t.length)
-      .to_owned()
+      formatted.clamped_view(start=t.offset, end=t.offset + t.length).to_owned()
     })
     assert_eq(after, before)
   }

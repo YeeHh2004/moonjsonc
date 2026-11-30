@@ -1,19 +1,20 @@
 ///|
 /// Source-ordered visitor events. value preserves numeric spelling and comment text.
+#derive(Eq, @debug.Debug)
 pub(all) struct Event {
   kind : String
-  offset : Int
-  length : Int
+  offset : Int32
+  length : Int32
   path : Array[PathSegment]
   value : String
-} derive(Eq, @debug.Debug)
+}
 
 ///|
 priv struct VisitFrame {
   path : Array[PathSegment]
   object : Bool
   mut key : String
-  mut index : Int
+  mut index : Int32
   mut expecting_key : Bool
 }
 
@@ -21,7 +22,7 @@ priv struct VisitFrame {
 
 ///|
 /// Trivia whitespace is omitted; comments and separators are delivered explicitly.
-pub fn visit(doc : Document, callback : (Event) -> Bool) -> Int {
+pub fn visit(doc : Document, callback : (Event) -> Bool) -> Int32 {
   // Parse errors can truncate the tree while retaining every source token.
   // Preflight raw token nesting before allocating event paths, even if the
   // diagnostic budget was exhausted before the parser reached the depth error.

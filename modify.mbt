@@ -57,7 +57,7 @@ fn modify_key(node : Node) -> String {
 }
 
 ///|
-fn modify_indent(text : String, position : Int) -> String {
+fn modify_indent(text : String, position : Int32) -> String {
   let mut start = position
   while start > 0 &&
         text.unsafe_get(start - 1) != 10 &&
@@ -102,7 +102,7 @@ fn modify_reindent(text : String, indent : String) -> String {
 }
 
 ///|
-fn modify_comma(tokens : Array[Token], start : Int, end : Int) -> Token? {
+fn modify_comma(tokens : Array[Token], start : Int32, end : Int32) -> Token? {
   for token in tokens {
     if token.offset >= end {
       break
@@ -201,7 +201,7 @@ fn modify_remove_item(
   text : String,
   document : Document,
   parent : Node,
-  index : Int,
+  index : Int32,
 ) -> Result[Array[TextEdit], EditError] {
   let item = parent.children[index]
   let edits : Array[TextEdit] = [
@@ -233,7 +233,7 @@ fn modify_remove_item(
 ///|
 fn modify_nested(
   path : Array[PathSegment],
-  from : Int,
+  from : Int32,
   value : String,
 ) -> Result[String, EditError] {
   if from == path.length() {
@@ -244,7 +244,7 @@ fn modify_nested(
     Err(error) => return Err(error)
   }
   match path[from] {
-    Key(key) => Ok("{" + key.to_json().stringify() + ": " + child + "}")
+    Key(key) => Ok("{" + @json.to_json(key).stringify() + ": " + child + "}")
     Index(index) =>
       if index == 0 || index == -1 {
         Ok("[" + child + "]")
@@ -283,7 +283,7 @@ fn modify_walk(
   document : Document,
   current : Node,
   path : Array[PathSegment],
-  depth : Int,
+  depth : Int32,
   value : String?,
   options : FormatOptions,
 ) -> Result[Array[TextEdit], EditError] {
@@ -337,7 +337,7 @@ fn modify_walk(
           text,
           document,
           current,
-          key.to_json().stringify() + ": " + nested,
+          @json.to_json(key).stringify() + ": " + nested,
           options,
         )
       }
@@ -394,7 +394,7 @@ pub fn modify(
   text : String,
   path : Array[PathSegment],
   value : String?,
-  options? : FormatOptions = FormatOptions::default(),
+  options~ : FormatOptions = FormatOptions::default(),
 ) -> Result[Array[TextEdit], EditError] {
   if path.length() > 128 {
     return Err(InvalidPath("path depth exceeds 128"))
@@ -441,9 +441,9 @@ pub fn modify(
 pub fn insert(
   text : String,
   path : Array[PathSegment],
-  index : Int,
+  index : Int32,
   value : String,
-  options? : FormatOptions = FormatOptions::default(),
+  options~ : FormatOptions = FormatOptions::default(),
 ) -> Result[Array[TextEdit], EditError] {
   if path.length() > 128 {
     return Err(InvalidPath("path depth exceeds 128"))

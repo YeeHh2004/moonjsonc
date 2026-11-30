@@ -2,8 +2,8 @@ import {
   "YeeHh2004/moonjsonc/protocol",
 }
 
-pkgtype(kind: "executable")
+pkgtype(kind: "foreign_library")
 
 options(
-  link: { "js": { "exports": [ "process" ], "format": "esm" } },
+  link: { "js": { "format": "esm" } },
 )

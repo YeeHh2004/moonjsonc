@@ -19,6 +19,57 @@ test('parse options diagnose strict JSON extensions',()=>{
   assert.equal(r.valid,false);assert.ok(r.diagnostics.length>=2);
   for(const options of [{maxDepth:0},{maxErrors:0},{maxDepth:513}])assert.equal(run({op:'parse',source:'{}',options}).valid,false);
 });
+
+test('transport refuses amplified syntax-tree responses before serializing partial output', () => {
+  const value = JSON.stringify('x'.repeat(16384));
+  const source = '['.repeat(100) + value + ']'.repeat(100);
+  assert.ok(source.length < 20000, 'the source is well within the ordinary input limit');
+  for (const op of ['check-json', 'parse-json', 'check', 'parse']) {
+    const text = engine(JSON.stringify({op, source}));
+    const response = JSON.parse(text);
+    assert.equal(response.ok, false, `${op} must bound repeated raw/value tree data`);
+    assert.equal(response.code, 'InvalidOptions');
+    assert.match(response.error, /syntax tree response exceeds the 2 Mi UTF-16 budget/);
+    assert.ok(text.length < 4096, 'oversized responses return a small error envelope');
+    assert.equal('tree' in response, false, 'no partial syntax tree is returned');
+  }
+  const shallow = run({op: 'parse-json', source: '[' + value + ']'});
+  assert.equal(shallow.ok, true, 'a similarly sized shallow input remains usable');
+  assert.equal(shallow.valid, true);
+});
+
+test('transport bounds scanner token metadata expansion independently of source length', () => {
+  const source = '[' + Array(16000).fill('0').join(',') + ']';
+  assert.equal(source.length, 32001);
+  const text = engine(JSON.stringify({op: 'scan', source}));
+  const response = JSON.parse(text);
+  assert.equal(response.ok, false);
+  assert.equal(response.code, 'InvalidOptions');
+  assert.match(response.error, /2 Mi UTF-16 budget/);
+  assert.ok(text.length < 4096);
+  assert.equal('tokens' in response, false, 'no partial token list is returned');
+  const shallow = run({op: 'scan', source: JSON.stringify('x'.repeat(source.length - 2))});
+  assert.equal(shallow.ok, true, 'one token with the same source length remains usable');
+  assert.equal(shallow.tokens.length, 2); // String plus EOF.
+  assert.equal(shallow.tokens[0].kind, 'String');
+});
+
+test('transport bounds repeated visitor paths below the token-count limit', () => {
+  const key = 'k'.repeat(2048);
+  const source = `{${JSON.stringify(key)}:[${Array(1000).fill('0').join(',')}]}`;
+  assert.ok(source.length < 5000);
+  const text = engine(JSON.stringify({op: 'visit', source}));
+  const response = JSON.parse(text);
+  assert.equal(response.ok, false, 'a long key repeated across event paths is bounded');
+  assert.equal(response.code, 'InvalidOptions');
+  assert.match(response.error, /2 Mi UTF-16 budget/);
+  assert.ok(text.length < 4096);
+  assert.equal('events' in response, false, 'no partial event list is returned');
+  const shallow = run({op: 'visit', source: JSON.stringify('x'.repeat(source.length - 2))});
+  assert.equal(shallow.ok, true);
+  assert.equal(shallow.count, 1);
+  assert.equal(shallow.events[0].kind, 'literal');
+});
 test('source editing preserves comments, exact unrelated numbers and local formatting',()=>{
   const source='//header\r\n{\r\n\t"a" : 1, /* keep */\r\n\t"id": 9007199254740993\r\n}\r\n';
   const r=run({op:'set',source,path:['a'],value:'2'});assert.equal(r.ok,true);

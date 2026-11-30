@@ -53,6 +53,14 @@ still return `valid:false` and a partial tree, because tolerance is intentional.
 Mutation errors return no partial source. Read-only inspection diagnostics do
 not automatically become transport failures.
 
+Tree, scanner and visitor representations have a 2 Mi UTF-16 response budget
+(including reserved envelope space). Repeated subtree projections or event paths
+can exceed it even for a short source. These requests return `ok:false`,
+`code:"InvalidOptions"` and no partial tree/token/event payload. Use the direct
+MoonBit API if the String parser's documented limits fit a workload but the
+host response does not. CLI source/operations files and stdin are each limited
+to 8 MiB of actual bytes, with strict UTF-8 decoding.
+
 Tree nodes contain `kind`, `offset`, `length`, `raw`, `value`, `children`.
 Number-node `value` is the exact numeric lexeme string; scalar JSON arithmetic
 should be performed explicitly by the host if desired. Spans and edits use

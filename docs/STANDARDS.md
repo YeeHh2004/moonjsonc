@@ -98,3 +98,21 @@ node --test tests/standards.test.mjs tests/cli.test.mjs
 对 UTF-8 文件执行 `node cli/moonjsonc.mjs check-json input.json` 或
 `node cli/moonjsonc.mjs parse-json input.json`。退出码 0 表示通过，1 表示语法诊断，
 2 表示文件/编码/参数错误。协议调用也支持同名 `op`；扩展选项不能使严格入口接受注释或尾逗号。
+
+## 独立一致性测试
+
+0.2.0 引入原作者 [nst/JSONTestSuite](https://github.com/nst/JSONTestSuite) 的完整
+`test_parsing` 集合，固定提交 `1ef36fa01286573e846ac449e8683f8833c5b26a`，保留
+原始字节及 MIT 许可。95 个 `y_` 必须接受、188 个 `n_` 必须拒绝，未排除案例；
+35 个 `i_` 单列策略（20 接受、15 拒绝），不计为必选通过率。所有 25 个非法 UTF-8
+文件还经真实 CLI 字节入口检查。默认深度案例会拒绝，设为支持的 512 上限后可接受。
+
+运行 `node --test tests/conformance.test.mjs` 可生成逐项
+`dist/conformance-results.json`。文件完整性、源位置、数字原文及重复属性也会检查；
+案例来源、哈希及每个 `i_` 的决策见[测试集说明](../tests/fixtures/json-testsuite/README.md)。
+此目录仅随 GitHub 源码和发行 ZIP 分发，不进入 Mooncakes 包；公开包使用者可从
+仓库复现测试。有限测试集是标准目标的证据，不取代本页逐项语法契约。
+
+协议的树／token／事件响应另有 2 Mi UTF-16 预算，防止重复子树或长路径放大输出，
+见[行为边界](BEHAVIOR.md#bounds-and-host-behavior)。超出宿主预算会返回
+`InvalidOptions`，不表示核心 String 解析器将合法 JSON 判为语法非法。
